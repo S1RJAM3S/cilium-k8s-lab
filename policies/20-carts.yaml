@@ -1,0 +1,28 @@
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: carts
+  namespace: retail-store
+spec:
+  endpointSelector:
+    matchLabels:
+      app.kubernetes.io/name: carts
+      app.kubernetes.io/component: service
+  ingress:
+    - fromEndpoints:
+        - matchLabels:
+            app.kubernetes.io/name: ui
+            app.kubernetes.io/component: service
+      toPorts:
+        - ports:
+            - port: "8080"
+              protocol: TCP
+  egress:
+    - toEndpoints:
+        - matchLabels:
+            app.kubernetes.io/name: carts
+            app.kubernetes.io/component: dynamodb
+      toPorts:
+        - ports:
+            - port: "8000"
+              protocol: TCP

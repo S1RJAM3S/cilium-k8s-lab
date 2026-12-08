@@ -1,0 +1,20 @@
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: orders
+  namespace: retail-store
+spec:
+  endpointSelector:
+    matchLabels:
+      app.kubernetes.io/name: orders
+      app.kubernetes.io/component: service
+  ingress:
+  egress:
+    - toEndpoints:
+        - matchLabels:
+            app.kubernetes.io/name: orders
+            app.kubernetes.io/component: postgresql
+      toPorts:
+        - ports:
+            - port: "5432"
+              protocol: TCP

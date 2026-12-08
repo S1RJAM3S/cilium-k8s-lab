@@ -1,0 +1,20 @@
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: catalog-mysql
+  namespace: retail-store
+spec:
+  endpointSelector:
+    matchLabels:
+      app.kubernetes.io/name: catalog
+      app.kubernetes.io/component: mysql
+  ingress:
+    - fromEndpoints:
+        - matchLabels:
+            app.kubernetes.io/name: catalog
+            app.kubernetes.io/component: service
+      toPorts:
+        - ports:
+            - port: "3306"
+              protocol: TCP
+  egress:
