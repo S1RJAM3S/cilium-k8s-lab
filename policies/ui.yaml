@@ -17,6 +17,12 @@ spec:
         - matchLabels:
             app.kubernetes.io/name: carts
             app.kubernetes.io/component: service
+        - matchLabels:
+            app.kubernetes.io/name: checkout
+            app.kubernetes.io/component: service
+        - matchLabels:
+            app.kubernetes.io/name: orders
+            app.kubernetes.io/component: service
       toPorts:
         - ports:
           - port: "8080"

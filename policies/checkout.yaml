@@ -9,6 +9,14 @@ spec:
       app.kubernetes.io/name: checkout
       app.kubernetes.io/component: service
   ingress:
+    - fromEndpoints:
+        - matchLabels:
+            app.kubernetes.io/name: ui
+            app.kubernetes.io/component: service
+      toPorts:
+        - ports:
+            - port: "8080"
+              protocol: TCP
   egress:
     - toEndpoints:
         - matchLabels:
@@ -17,4 +25,12 @@ spec:
       toPorts:
         - ports:
             - port: "6379"
+              protocol: TCP
+    - toEndpoints:
+        - matchLabels:
+            app.kubernetes.io/name: orders
+            app.kubernetes.io/component: service
+      toPorts:
+        - ports:
+            - port: "8080"
               protocol: TCP
