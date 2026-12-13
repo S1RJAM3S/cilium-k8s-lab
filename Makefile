@@ -1,6 +1,6 @@
 CLUSTER?=cilium-lab
 NAMESPACE?=retail-store
-.PHONY: up down
+.PHONY: up down l3 l4 clear-policies
 
 up:
 	kind create cluster --name $(CLUSTER) --config cluster/kind-config.yaml
@@ -12,3 +12,12 @@ up:
 
 down:
 	kind delete cluster --name $(CLUSTER)
+
+l4:
+	kubectl apply -f policies/L3-4/
+
+l7:
+	kubectl apply -f policies/L7/
+
+clear-policies:
+	kubectl delete -f policies/L3-4 -f policies/L7/ --ignore-not-found
