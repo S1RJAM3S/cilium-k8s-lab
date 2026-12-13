@@ -1,6 +1,6 @@
 CLUSTER?=cilium-lab
 NAMESPACE?=retail-store
-.PHONY: up down l3 l4 clear-policies
+.PHONY: up down l3 l4 clear-policies attack
 
 up:
 	kind create cluster --name $(CLUSTER) --config cluster/kind-config.yaml
@@ -21,3 +21,6 @@ l7:
 
 clear-policies:
 	kubectl delete -f policies/L3-4 -f policies/L7/ --ignore-not-found
+
+attack:
+	NAMESPACE=$(NAMESPACE) attacks/run.sh
