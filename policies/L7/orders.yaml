@@ -13,6 +13,15 @@ spec:
         - matchLabels:
             app.kubernetes.io/name: ui
             app.kubernetes.io/component: service
+      toPorts:
+        - ports:
+            - port: "8080"
+              protocol: TCP
+          rules:
+            http:
+              - method: GET
+                path: ^/topology(\?.*)?$
+    - fromEndpoints:
         - matchLabels:
             app.kubernetes.io/name: checkout
             app.kubernetes.io/component: service
@@ -20,6 +29,10 @@ spec:
         - ports:
             - port: "8080"
               protocol: TCP
+          rules:
+            http:
+              - method: POST
+                path: ^/orders(\?.*)?$
   egress:
     - toEndpoints:
         - matchLabels:

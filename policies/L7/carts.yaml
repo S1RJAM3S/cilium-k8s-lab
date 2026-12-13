@@ -17,6 +17,18 @@ spec:
         - ports:
             - port: "8080"
               protocol: TCP
+          rules:
+            http:
+              - method: GET
+                path: ^/topology(\?.*)?$
+              - method: GET
+                path: ^/carts/[^/]+(\?.*)?$
+              - method: DELETE
+                path: ^/carts/[^/]+(\?.*)?$
+              - method: POST
+                path: ^/carts/[^/]+/items(\?.*)?$
+              - method: DELETE
+                path: ^/carts/[^/]+/items/[^/]+(\?.*)?$
   egress:
     - toEndpoints:
         - matchLabels:

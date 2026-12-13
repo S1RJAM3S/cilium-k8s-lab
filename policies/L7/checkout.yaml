@@ -17,6 +17,16 @@ spec:
         - ports:
             - port: "8080"
               protocol: TCP
+          rules:
+            http:
+              - method: GET
+                path: ^/topology(\?.*)?$
+              - method: GET
+                path: ^/checkout/[^/]+(\?.*)?$
+              - method: POST
+                path: ^/checkout/[^/]+/update(\?.*)?$
+              - method: POST
+                path:  ^/checkout/[^/]+/submit(\?.*)?$
   egress:
     - toEndpoints:
         - matchLabels:

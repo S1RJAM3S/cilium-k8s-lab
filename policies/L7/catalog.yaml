@@ -17,6 +17,20 @@ spec:
         - ports:
             - port: "8080"
               protocol: TCP
+          rules:
+            http:
+              - method: GET
+                path: ^/topology(\?.*)?$
+              - method: GET
+                path: ^/catalog/products(\?.*)?$
+              - method: GET
+                path: ^/catalog/products/[^/]+(\?.*)?$
+              - method: GET
+                path: ^/catalog/size(\?.*)?$
+              - method: GET
+                path: ^/catalog/tags(\?.*)?$
+              - method: GET
+                path: ^/catalog/search(\?.*)?$
   egress:
     - toEndpoints:
         - matchLabels:
