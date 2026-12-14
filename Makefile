@@ -24,3 +24,10 @@ clear-policies:
 
 attack:
 	NAMESPACE=$(NAMESPACE) attacks/run.sh
+
+fqdn:
+	NAMESPACE=$(NAMESPACE) attacks/fqdn.sh
+
+fqdn-clear:
+	kubectl delete -f policies/FQDN/ --ignore-not-found
+	kubectl delete pod egress-test -n $(NAMESPACE) --ignore-not-found --now

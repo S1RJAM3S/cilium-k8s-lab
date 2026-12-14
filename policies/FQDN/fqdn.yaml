@@ -1,0 +1,18 @@
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: fqdn
+  namespace: retail-store
+spec:
+  endpointSelector:
+    matchLabels:
+      demo: egress-test
+  egress:
+    - toFQDNs:
+        - matchName: example.com
+      toPorts:
+        - ports:
+            - port: "80"
+              protocol: TCP
+            - port: "443"
+              protocol: TCP
