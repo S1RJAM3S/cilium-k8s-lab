@@ -1,6 +1,6 @@
 CLUSTER?=cilium-lab
 NAMESPACE?=retail-store
-.PHONY: up down l3 l4 clear-policies attack
+.PHONY: up down l34 policies-clear attack fqdn fqdn-clear demo
 
 up:
 	kind create cluster --name $(CLUSTER) --config cluster/kind-config.yaml

