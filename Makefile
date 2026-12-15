@@ -13,13 +13,13 @@ up:
 down:
 	kind delete cluster --name $(CLUSTER)
 
-l4:
+l34:
 	kubectl apply -f policies/L3-4/
 
 l7:
 	kubectl apply -f policies/L7/
 
-clear-policies:
+policies-clear:
 	kubectl delete -f policies/L3-4 -f policies/L7/ --ignore-not-found
 
 attack:
@@ -31,3 +31,17 @@ fqdn:
 fqdn-clear:
 	kubectl delete -f policies/FQDN/ --ignore-not-found
 	kubectl delete pod egress-test -n $(NAMESPACE) --ignore-not-found --now
+
+demo:
+	$(MAKE) policies-clear && $(MAKE) fqdn-clear
+	echo "Attack Demo:"""
+	echo "No policies:"
+	$(MAKE) attack
+	echo "L3/4"
+	$(MAKE) l34 && $(MAKE) attack
+	echo "L3/4 + L7"
+	$(MAKE) l7 && $(MAKE) attack
+	echo "FQDN Demo:"
+	$(MAKE) fqdn
+	$(MAKE) policies-clear && $(MAKE) fqdn-clear
+
