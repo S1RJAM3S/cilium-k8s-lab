@@ -1,0 +1,50 @@
+# Let the benchmark client (loadgen) reaches the UI (visitors normally arrive through port-forward, which bypasses policies)
+# Only needed once default-deny exists!
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: loadgen
+  namespace: retail-store
+spec:
+  endpointSelector:
+    matchLabels:
+      app: loadgen
+  egress:
+    - toEndpoints:
+        - matchLabels:
+            app.kubernetes.io/name: ui
+            app.kubernetes.io/component: service
+      toPorts:
+        - ports:
+            - port: "8080"
+              protocol: TCP
+    - toEndpoints: # Since we're connecting with hostname, not IP
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: kube-system
+            k8s:k8s-app: kube-dns
+      toPorts:
+        - ports:
+            - port: "53"
+              protocol: ANY
+          rules:
+            dns:
+              - matchName: ui.retail-store.svc.cluster.local
+---
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: ui-loadgen
+  namespace: retail-store
+spec:
+  endpointSelector:
+    matchLabels:
+      app.kubernetes.io/name: ui
+      app.kubernetes.io/component: service
+  ingress:
+    - fromEndpoints:
+        - matchLabels:
+            app: loadgen
+      toPorts:
+        - ports:
+            - port: "8080"
+              protocol: TCP

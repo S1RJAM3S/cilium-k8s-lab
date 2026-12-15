@@ -6,9 +6,10 @@ up:
 	kind create cluster --name $(CLUSTER) --config cluster/kind-config.yaml
 	helm install cilium oci://quay.io/cilium/charts/cilium --version 1.20.5 -n kube-system -f cilium/values.yaml
 	cilium status --wait --wait-duration=1800s
-	kubectl create namespace $(NAMESPACE)
+	kubectl create namespace $(NAMESPACE) --dry-run=client -o yaml | kubectl apply -f -
 	kubectl apply -n $(NAMESPACE) -f app/deployment.yaml
 	kubectl wait -n $(NAMESPACE) --for=condition=available deployments --all --timeout=1800s
+	kubectl wait -n $(NAMESPACE) --for=condition=Ready pods --all --timeout=1800s
 
 down:
 	kind delete cluster --name $(CLUSTER)
@@ -33,15 +34,50 @@ fqdn-clear:
 	kubectl delete pod egress-test -n $(NAMESPACE) --ignore-not-found --now
 
 demo:
-	$(MAKE) policies-clear && $(MAKE) fqdn-clear
-	echo "Attack Demo:"""
-	echo "No policies:"
-	$(MAKE) attack
-	echo "L3/4"
-	$(MAKE) l34 && $(MAKE) attack
-	echo "L3/4 + L7"
-	$(MAKE) l7 && $(MAKE) attack
-	echo "FQDN Demo:"
-	$(MAKE) fqdn
-	$(MAKE) policies-clear && $(MAKE) fqdn-clear
+	@$(MAKE) --no-print-directory policies-clear && $(MAKE) --no-print-directory fqdn-clear
+	@echo ""
+	@echo "=== Attack Demo ==="
+	@echo ""
+	@echo "--- No policies ---"
+	@$(MAKE) --no-print-directory attack
+	@echo ""
+	@echo "--- L3/4 ---"
+	@$(MAKE) --no-print-directory l34
+	@sleep 5
+	@$(MAKE) --no-print-directory attack
+	@echo ""
+	@echo "--- L3/4 + L7 ---"
+	@$(MAKE) --no-print-directory l7
+	@sleep 5
+	@$(MAKE) --no-print-directory attack
+	@echo ""
+	@echo "--- FQDN Demo ---"
+	@$(MAKE) --no-print-directory fqdn
+	@$(MAKE) --no-print-directory policies-clear && $(MAKE) --no-print-directory fqdn-clear
 
+benchmark-base-up:
+	kind create cluster --config benchmarks/kind-base-config.yaml
+	kubectl create namespace $(NAMESPACE) --dry-run=client -o yaml | kubectl apply -f -
+	kubectl apply -n $(NAMESPACE) -f app/deployment.yaml
+	kubectl wait -n $(NAMESPACE) --for=condition=available deployments --all --timeout=1800s
+	kubectl wait -n $(NAMESPACE) --for=condition=Ready pods --all --timeout=1800s
+
+benchmark-base-down:
+	kind delete cluster --name base-lab
+
+benchmark-run:
+	NAMESPACE=$(NAMESPACE) benchmarks/run.sh "$(SETUP)" "$(RUNS)"
+
+benchmark-clear:
+	kubectl delete pod loadgen -n $(NAMESPACE) --ignore-not-found --now
+	kubectl delete -f benchmarks/loadgen-policies.yaml --ignore-not-found
+
+benchmark-all:
+	$(MAKE) benchmark-base-up
+	$(MAKE) benchmark-run SETUP=A-kindnet
+	$(MAKE) benchmark-base-down
+	$(MAKE) up
+	$(MAKE) benchmark-run SETUP=B-cilium-nopolicy
+	$(MAKE) l34 && $(MAKE) benchmark-run SETUP=C-cilium-l34
+	$(MAKE) l7 && $(MAKE) benchmark-run SETUP=D-cilium-l7
+	$(MAKE) down
