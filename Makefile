@@ -33,6 +33,13 @@ fqdn-clear:
 	kubectl delete -f policies/FQDN/ --ignore-not-found
 	kubectl delete pod egress-test -n $(NAMESPACE) --ignore-not-found --now
 
+tetragon:
+	helm repo add cilium https://helm.cilium.io
+	helm repo update
+	helm upgrade --install tetragon cilium/tetragon -n kubesystem \
+		--set tetragon.hostProcPath=/procHost
+	kubectl rollout status -n kube-system ds/tetragon -w
+
 demo:
 	@$(MAKE) --no-print-directory policies-clear && $(MAKE) --no-print-directory fqdn-clear
 	@echo ""
