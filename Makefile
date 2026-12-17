@@ -1,6 +1,10 @@
 CLUSTER?=cilium-lab
 NAMESPACE?=retail-store
-.PHONY: up down l34 policies-clear attack fqdn fqdn-clear tetragon demo \
+POD?=attacker
+SETUP?=
+RUNS?=5
+.PHONY: up down l34 policies-clear attack fqdn fqdn-clear \
+	tetragon tetragon-observe tetragon-block tetragon-events tetragon-test tetragon-clear demo \
 	benchmark-base-up benchmark-base-down benchmark-run benchmark-clear benchmark-all
 
 up:
@@ -35,13 +39,25 @@ fqdn-clear:
 	kubectl delete pod egress-test -n $(NAMESPACE) --ignore-not-found --now
 
 tetragon:
-	helm repo add cilium https://helm.cilium.io
 	helm repo update
-	helm upgrade --install tetragon cilium/tetragon -n kubesystem \
+	helm upgrade --install tetragon cilium/tetragon -n kube-system \
 		--set tetragon.hostProcPath=/procHost
 	kubectl rollout status -n kube-system ds/tetragon -w
 
+tetragon-observe:
+	kubectl apply -f policies/Tetragon/file-monitoring-observe.yaml
+
+tetragon-block:
+	kubectl apply -f policies/Tetragon/file-monitoring-block.yaml
+
+tetragon-test:
+	NAMESPACE=$(NAMESPACE) attacks/tetragon.sh
+
+tetragon-clear:
+	kubectl delete -f policies/Tetragon/ --ignore-not-found
+
 demo:
+	@$(MAKE) --no-print-directory tetragon
 	@$(MAKE) --no-print-directory policies-clear && $(MAKE) --no-print-directory fqdn-clear
 	@echo ""
 	@echo "=== Attack Demo ==="
@@ -61,7 +77,13 @@ demo:
 	@echo ""
 	@echo "--- FQDN Demo ---"
 	@$(MAKE) --no-print-directory fqdn
-	@$(MAKE) --no-print-directory policies-clear && $(MAKE) --no-print-directory fqdn-clear
+	@echo ""
+	@echo "--- Tetragon Demo ---"
+	@$(MAKE) --no-print-directory tetragon-block
+	@$(MAKE) --no-print-directory attack
+	@$(MAKE) --no-print-directory policies-clear && \
+		$(MAKE) --no-print-directory fqdn-clear && \
+		$(MAKE) --no-print-directory tetragon-clear
 
 benchmark-base-up:
 	kind create cluster --config benchmarks/kind-base-config.yaml
