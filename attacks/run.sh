@@ -5,6 +5,11 @@ DB_HOST=carts-dynamodb
 DB_PORT=8000
 OTHER_URL=http://orders/orders # UI never calls
 
+CURRENT_PHASE=$(kubectl get pod attacker -n "$NS" -o jsonpath='{.status.phase}' 2>/dev/null || true)
+if [ -n "$CURRENT_PHASE" ] && [ "$CURRENT_PHASE" != "Running" ]; then
+    kubectl delete pod attacker -n "$NS" --wait=true >/dev/null 2>&1
+fi
+
 kubectl get pod attacker -n "$NS" >/dev/null 2>&1 || kubectl run attacker -n "$NS" \
     --image=nicolaka/netshoot --restart=Never \
     --labels="app.kubernetes.io/name=ui,app.kubernetes.io/component=service" -- sleep 3600

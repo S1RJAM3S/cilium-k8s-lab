@@ -7,7 +7,7 @@ POD=egress-test
 pass=0; fail=0
 
 kubectl apply -f policies/FQDN/ >/dev/null
-kubectl get pod "$POD" -n "$NS" >/dev/null 2>&1 || kubectl run "$POD" -n "$NS" --image=curlimages/curl --restart=Never \
+kubectl get pod "$POD" -n "$NS" >/dev/null 2>&1 || kubectl run "$POD" -n "$NS" --image=curlimages/curl --restart=Never --overrides='{"spec":{"dnsConfig":{"options":[{"name":"ndots","value":"1"}]}}}' \
     --labels="demo=egress-test" -- sleep 3600 >/dev/null
 kubectl wait -n "$NS" --for=condition=Ready "pod/$POD" --timeout=120s >/dev/null
 

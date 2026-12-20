@@ -3,7 +3,7 @@ NAMESPACE?=retail-store
 POD?=attacker
 SETUP?=
 RUNS?=5
-.PHONY: up down l34 policies-clear attack fqdn fqdn-clear \
+.PHONY: up down l34 policies-clear attack fqdn fqdn-clear dns dns-clear \
 	tetragon tetragon-observe tetragon-block tetragon-events tetragon-test tetragon-clear demo \
 	benchmark-base-up benchmark-base-down benchmark-run benchmark-clear benchmark-all
 
@@ -26,7 +26,7 @@ l7:
 	kubectl apply -f policies/L7/
 
 policies-clear:
-	kubectl delete -f policies/L3-4 -f policies/L7/ --ignore-not-found
+	kubectl delete -f policies/L3-4/ -f policies/L7/ --ignore-not-found
 
 attack:
 	NAMESPACE=$(NAMESPACE) attacks/run.sh
@@ -37,6 +37,12 @@ fqdn:
 fqdn-clear:
 	kubectl delete -f policies/FQDN/ --ignore-not-found
 	kubectl delete pod egress-test -n $(NAMESPACE) --ignore-not-found --now
+
+dns:
+	kubectl apply -f policies/DNS/
+
+dns-clear:
+	kubectl delete -f policies/DNS/ --ignore-not-found
 
 tetragon:
 	helm repo update
@@ -58,7 +64,9 @@ tetragon-clear:
 
 demo:
 	@$(MAKE) --no-print-directory tetragon
-	@$(MAKE) --no-print-directory policies-clear && $(MAKE) --no-print-directory fqdn-clear
+	@$(MAKE) --no-print-directory policies-clear && \
+		$(MAKE) --no-print-directory fqdn-clear && \
+		$(MAKE) --no-print-directory dns-clear
 	@echo ""
 	@echo "=== Attack Demo ==="
 	@echo ""
@@ -70,8 +78,9 @@ demo:
 	@sleep 5
 	@$(MAKE) --no-print-directory attack
 	@echo ""
-	@echo "--- L3/4 + L7 ---"
+	@echo "--- L3/4 + L7 + Strict DNS ---"
 	@$(MAKE) --no-print-directory l7
+	@$(MAKE) --no-print-directory dns
 	@sleep 5
 	@$(MAKE) --no-print-directory attack
 	@echo ""
@@ -83,6 +92,7 @@ demo:
 	@$(MAKE) --no-print-directory attack
 	@$(MAKE) --no-print-directory policies-clear && \
 		$(MAKE) --no-print-directory fqdn-clear && \
+		$(MAKE) --no-print-directory dns-clear && \
 		$(MAKE) --no-print-directory tetragon-clear
 
 benchmark-base-up:
