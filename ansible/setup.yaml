@@ -1,0 +1,116 @@
+- name: Set up the Cilium Lab
+  hosts: localhost
+  connection: local
+  gather_facts: true
+  vars:
+    run_make_up: true
+    repo_root: "{{ playbook_dir }}/.."
+    arch_map: {x86_64: amd64, aarch64: arm64}
+    arch: "{{ arch_map[ansible_architecture] | default('amd64') }}"
+    lab_user: "{{ ansible_user_id }}"
+ 
+  pre_tasks:
+    - name: Check the OS family and CPU architecture
+      ansible.builtin.assert:
+        that:
+          - ansible_os_family == 'Debian'
+          - ansible_architecture in arch_map
+        fail_msg: "The playbook supports Debian/Ubuntu on x86_64 or aarch64!"
+ 
+  tasks:
+    - name: Install packages
+      become: true
+      ansible.builtin.apt:
+        name: [ca-certificates, curl, git, jq, make, python3, python3-matplotlib, docker.io]
+        update_cache: true
+        state: present
+ 
+    - name: Start Docker
+      become: true
+      ansible.builtin.service:
+        name: docker
+        state: started
+        enabled: true
+      ignore_errors: true # WSL2 without systemd: start Docker yourself (sudo service docker start)
+ 
+    - name: Let the user run Docker without sudo
+      become: true
+      ansible.builtin.user:
+        name: "{{ lab_user }}"
+        groups: docker
+        append: true
+ 
+    - name: Raise inotify limits
+      become: true
+      ansible.builtin.copy:
+        dest: /etc/sysctl.d/99-kind.conf
+        content: |
+          fs.inotify.max_user_watches = 524288
+          fs.inotify.max_user_instances = 512
+        mode: "0644"
+      register: inotify_conf
+ 
+    - name: Apply the inotify limits
+      become: true
+      ansible.builtin.command: sysctl --system
+      when: inotify_conf.changed
+      ignore_errors: true
+ 
+    - name: Install kind
+      become: true
+      ansible.builtin.get_url:
+        url: "https://github.com/kubernetes-sigs/kind/releases/latest/download/kind-linux-{{ arch }}"
+        dest: /usr/local/bin/kind
+        mode: "0755"
+ 
+    - name: Find the latest stable kubectl version
+      ansible.builtin.uri:
+        url: https://dl.k8s.io/release/stable.txt
+        return_content: true
+      register: kubectl_version
+ 
+    - name: Install kubectl
+      become: true
+      ansible.builtin.get_url:
+        url: "https://dl.k8s.io/release/{{ kubectl_version.content | trim }}/bin/linux/{{ arch }}/kubectl"
+        dest: /usr/local/bin/kubectl
+        mode: "0755"
+ 
+    - name: Install helm
+      become: true
+      ansible.builtin.shell: curl -fsSL https://raw.githubusercontent.com/helm/helm/main/scripts/get-helm-3 | bash
+      args:
+        creates: /usr/local/bin/helm
+ 
+    - name: Install the cilium CLI
+      become: true
+      ansible.builtin.unarchive:
+        src: "https://github.com/cilium/cilium-cli/releases/latest/download/cilium-linux-{{ arch }}.tar.gz"
+        dest: /usr/local/bin
+        remote_src: true
+        include: [cilium]
+ 
+    - name: Install the hubble CLI
+      become: true
+      ansible.builtin.unarchive:
+        src: "https://github.com/cilium/hubble/releases/latest/download/hubble-linux-{{ arch }}.tar.gz"
+        dest: /usr/local/bin
+        remote_src: true
+        include: [hubble]
+ 
+    - name: Add the Cilium Helm repository
+      ansible.builtin.shell: helm repo add cilium https://helm.cilium.io && helm repo update
+      changed_when: false
+ 
+    - name: Build the cluster, Cilium, and the retail store (make up)
+      ansible.builtin.command:
+        cmd: sg docker -c "make up" # sg: the new docker group applies without logging out
+        chdir: "{{ repo_root }}"
+      when: run_make_up | bool
+ 
+  post_tasks:
+    - name: Next steps
+      ansible.builtin.debug:
+        msg:
+          - "Setup finished. Open a new shell (or run 'newgrp docker') if 'docker ps' is denied."
+          - "Run the attack demo with: make demo"
